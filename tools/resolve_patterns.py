@@ -185,7 +185,19 @@ def p2_runframe(ctx, appid):
     if len(cold) != 1:
         return None, f"{len(cold)} RunFrameCold cands"
     i = ctx.entries.index(cold[0])
-    prev = ctx.entries[i - 1]
+    j = i - 1
+    img = ctx.img
+    while j > 0:
+        cand = ctx.entries[j]
+        o = img.rva2off(cand)
+        if o and bytes(img.buf[o:o + 3]) == b"\x48\x8b\xc4":
+            break
+        prev_cand = ctx.entries[j - 1]
+        if cand - prev_cand <= 0x20 and ctx.func_size(prev_cand) <= 0x20:
+            j -= 1
+        else:
+            break
+    prev = ctx.entries[j]
     if ctx.func_size(prev) > 0x20:
         return None, f"RunFrame prev too big {prev:#x}"
     return prev, None
